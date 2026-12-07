@@ -1,13 +1,20 @@
 # Sarah Fit Tracker
 
-Application web personnelle installable sur iPhone.
+PWA de suivi nutritionnel personnel. Le journal et les photos restent stockés dans le navigateur de Sarah. L'analyse photo est traitée par un Cloudflare Worker qui appelle l'API OpenAI; les photos sont transmises au service d'analyse et ne sont pas enregistrées par ce Worker.
 
-## Mise en ligne
-Dans GitHub : Settings → Pages → Build and deployment → Deploy from a branch → main → /(root) → Save.
-URL attendue : https://benbalit2001-ops.github.io/Sarah-fit-tracker/
+## Activer l'analyse photo IA
 
-## iPhone
-Ouvrir l'URL dans Safari → Partager → Ajouter à l'écran d'accueil.
+1. Créer un compte Cloudflare et ouvrir **Workers & Pages**.
+2. Créer un Worker nommé `sarah-fit-food-ai`.
+3. Copier le contenu de `worker.js` dans l'éditeur du Worker et déployer.
+4. Dans **Settings → Variables and Secrets**, ajouter un secret nommé `OPENAI_API_KEY` contenant la clé API OpenAI. Ne jamais mettre cette clé dans `index.html`, GitHub ou le navigateur.
+5. Vérifier que la variable `ALLOWED_ORIGIN` vaut `https://benbalit2001-ops.github.io`.
+6. Copier l'URL publique du Worker (ex. `https://sarah-fit-food-ai.<ton-compte>.workers.dev`).
+7. Ouvrir Sarah Fit Tracker, choisir une photo, cliquer sur **Analyser ma photo avec l'IA** et coller l'URL du Worker. L'application la mémorisera sur cet appareil.
 
-## Limites
-Les repas et pesées sont enregistrés en local dans le navigateur. Les données ne sont ni synchronisées ni sauvegardées dans le cloud. Ne pas effacer les données du site. L'interface accepte une photo comme repère visuel, mais l'analyse IA des photos n'est pas connectée : calories et macros sont à saisir après estimation.
+Le Worker expose `POST /` et accepte `{"image":"data:image/jpeg;base64,..."}`. Il renvoie les aliments, le grammage estimé et les macros par 100 g.
+
+## Important
+- L'API OpenAI nécessite une clé API et une facturation API configurée séparément de l'abonnement ChatGPT.
+- Une photo ne permet pas de peser précisément les aliments. Sarah doit vérifier les portions, surtout l'huile, les sauces, le fromage fondu et les ingrédients cachés.
+- Les estimations sont indicatives et ne remplacent pas une pesée ou l'étiquette nutritionnelle.
