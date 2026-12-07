@@ -1,0 +1,6 @@
+name = "sarah-fit-food-ai"
+main = "worker.js"
+compatibility_date = "2026-12-07"
+
+[vars]
+ALLOWED_ORIGIN = "https://benbalit2001-ops.github.io"
