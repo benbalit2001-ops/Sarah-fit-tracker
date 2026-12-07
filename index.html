@@ -14,7 +14,7 @@ const KEY='sarah-fit-tracker-v1';let state=JSON.parse(localStorage.getItem(KEY)|
 let AI_ENDPOINT=localStorage.getItem('sarah-ai-endpoint')||'';
 $('analyzePhoto').addEventListener('click',async()=>{
  if(!photoData)return alert('Ajoute d’abord une photo de ton repas 📸');
- if(!AI_ENDPOINT){const endpoint=prompt('Colle ici l’adresse de ton service IA sécurisé (Cloudflare Worker).');if(!endpoint)return;AI_ENDPOINT=endpoint.trim().replace(/\\/$/,'');localStorage.setItem('sarah-ai-endpoint',AI_ENDPOINT);}
+ if(!AI_ENDPOINT){const endpoint=prompt('Colle ici l’adresse de ton service IA sécurisé (Cloudflare Worker).');if(!endpoint)return;AI_ENDPOINT=(endpoint.trim().endsWith('/')?endpoint.trim().slice(0,-1):endpoint.trim());localStorage.setItem('sarah-ai-endpoint',AI_ENDPOINT);}
  const btn=$('analyzePhoto');btn.disabled=true;btn.textContent='⏳ Analyse en cours…';
  try{
   const response=await fetch(localStorage.getItem('sarah-ai-endpoint'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:photoData})});
