@@ -46,7 +46,7 @@ Règles :
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          model: "gpt-6.1-terra",
+          model: "gpt-6-astra",
           input: [{
             role: "user",
             content: [
