@@ -10,16 +10,17 @@ export default {
     };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405, cors);
-    if (!env.OPENAI_API_KEY) return json({ error: "Clé API non configurée sur le serveur." }, 503, cors);
+    if (!env.GEMINI_API_KEY) return json({ error: "Clé Gemini non configurée sur le serveur." }, 503, cors);
 
     try {
       const body = await request.json();
       const image = body?.image;
-      if (typeof image !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/.test(image)) {
-        return json({ error: "Image invalide. Utilise une photo JPG, PNG ou WEBP." }, 400, cors);
-      }
+      const match = typeof image === "string" && image.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) return json({ error: "Image invalide. Utilise une photo JPG, PNG ou WEBP." }, 400, cors);
       if (image.length > 8_000_000) return json({ error: "Photo trop volumineuse. Essaie une image plus légère." }, 413, cors);
 
+      const mimeType = image.slice(5, image.indexOf(";"));
+      const base64 = match[2];
       const prompt = `Tu es un assistant d'estimation nutritionnelle. Analyse la photo du repas.
 Réponds UNIQUEMENT avec un objet JSON valide, sans markdown, de cette forme :
 {
@@ -33,37 +34,24 @@ Règles :
 - Estime le poids comestible de CHAQUE ingrédient en grammes, pas le poids total de l'assiette.
 - Les valeurs nutritionnelles *_100 sont pour 100 g de l'aliment dans l'état indiqué (cuit ou cru).
 - Pour les aliments cuits (riz, pâtes, viande), indique clairement l'état dans preparation et utilise les valeurs pour aliment cuit.
-- Estime les calories et macros pour 100 g à partir de valeurs nutritionnelles usuelles cohérentes.
-- Ne prétends pas connaître un grammage exact : la photo ne donne pas une échelle fiable. Choisis une estimation prudente et une confiance faible/moyenne/élevée.
+- Estime calories et macros pour 100 g à partir de valeurs nutritionnelles usuelles cohérentes.
+- Une photo ne donne pas une échelle fiable : choisis une estimation prudente et une confiance faible/moyenne/élevée.
 - Si huile, sauce ou ingrédients cachés ne sont pas clairement visibles, ne les invente pas; mentionne l'incertitude dans coach_tip.
 - N'ajoute pas d'aliment non visible. Si tu ne peux pas identifier le repas, renvoie foods vide.
 - Les nombres doivent être numériques, positifs et réalistes.`;
 
-      const ai = await fetch("https://api.openai.com/v1/responses", {
+      const ai = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent", {
         method: "POST",
-        headers: {
-          "Authorization": "Bearer " + env.OPENAI_API_KEY,
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({
-          model: "gpt-6-astra",
-          input: [{
-            role: "user",
-            content: [
-              { type: "input_text", text: prompt },
-              { type: "input_image", image_url: image, detail: "high" }
-            ]
-          }],
-          max_output_tokens: 1200
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64 } }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 1200 }
         })
       });
       const result = await ai.json();
-      if (!ai.ok) return json({ error: result?.error?.message || "Erreur du service IA." }, 502, cors);
+      if (!ai.ok) return json({ error: result?.error?.message || "Erreur du service Gemini." }, 502, cors);
 
-      const outputText = result.output_text || (result.output || [])
-        .flatMap(item => item.content || [])
-        .filter(part => part.type === "output_text")
-        .map(part => part.text).join("\n");
+      const outputText = (result.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("\n");
       const parsed = JSON.parse(outputText);
       const foods = (Array.isArray(parsed.foods) ? parsed.foods : []).slice(0, 20).map(food => ({
         name: String(food.name || "Aliment").slice(0, 80),
