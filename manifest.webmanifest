@@ -1,0 +1,17 @@
+{
+  "name": "Sarah Fit Tracker",
+  "short_name": "Sarah Fit",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fcf9fa",
+  "theme_color": "#f8edf1",
+  "description": "Journal alimentaire personnel de Sarah",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
